@@ -1,0 +1,48 @@
+# İP 14 - Test ETH
+
+## Kullanılan Faucet
+
+Ben "Faucet" olarark "Chainlink" kullandım
+
+## İşlem Bilgileri
+
+1. Eğitim hesabını doğrulama
+2. Sepolia ağını anlama
+3. Faucet araştırması
+4. İşlemi inceleme
+
+*Eğitim Hesabını Doğrulama*
+
+IP-13 de karşılaştırdığım ve karşılaştırırken aldığım MetaMask etherium account adresleri benim eğitim hesabım oldu.
+
+
+*Sepolia Ağını Anlama*
+
+IP-13 karşılaştırmasında uzantısını indirdiğim MetaMask'de sanal ve kurgusal bakiyeler alabilmek için ChainLink
+websitesini MetaMask hesabıma bağladım. ChainLink websitesindeki etherium LTI lerini ve 0.5 etheriumu hesabıma bağladım.
+
+
+
+*Faucet Araştırması*
+
+Bu aşamadan önceki aşamalarda websitelerini araştırırken faucet yani türkçe anlamda musluk kelimesine tekabül ettüğüni öğrendim
+Yaptığı işleme bu adı vermek o kadar yerinde bir tespit olmuş. Sepolia ağını anlama aşamsında benim yaptığım gibi hesabı bağlayıp 
+websitesindeki sanal bakiyeyi hesaba bağlama işlemine verilen ad faucet(musluk) deniyor. Tıpkı musluk gibi websitesinden hesaba 
+sanal da olsa bir bakiye akışı sağlanıyor.
+
+*İşlemi İnceleme*
+
+İşlemi ne kadar gerçekleştimiş olsamda sanal bakiyeyi kendi hesabıma bağlamış olldum aktarmış olmadım bu sebeple incleme fırsatı bulamadım.
+
+
+## Deney Sonucu
+
+Chainlink ile MetaMask hesabımı bağladım. 
+Bağlantı sonucu "Ethereum Sepolia Faucet" hali hesabıma tanımlandı
+Bir bakiye artışı olmadı
+Ama işlem kabiliyeti ve esnekliği kazandım
+ 
+
+## Benim Yorumum
+
+Böyle sanal bir işlemi daha bu işe büyük paralar bağlamadan önce insanların bir bakış açısı ve deneyim kazanmasını sağlar.
