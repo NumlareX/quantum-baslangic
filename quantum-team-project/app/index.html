@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quantum Event – Katılımcı Kaydı</title>
+  <style>
+    body{font:16px system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;color:#182033;background:#f6f7fb}
+    main{background:white;padding:22px;border-radius:16px;box-shadow:0 4px 22px #17255412}
+    h1{margin-top:0} .muted{color:#596579;font-size:.92rem}
+    button,input{font:inherit;padding:11px;border-radius:9px;border:1px solid #cbd2df}
+    button{background:#202b63;color:white;border:0;cursor:pointer;margin:4px 0}
+    input{width:100%;box-sizing:border-box;margin:6px 0 12px}
+    section{border-top:1px solid #e5e8ef;padding-top:16px;margin-top:16px}
+    .status{padding:10px;background:#f0f3fa;border-radius:8px;white-space:pre-wrap}
+    .danger{color:#9c2d2d}
+  </style>
+</head>
+<body>
+<main>
+  <h1 id="eventName">Quantum Event</h1>
+  <p class="muted">Sepolia üzerinde eğitim amaçlı etkinlik kayıt arayüzü.</p>
+  <button id="connect">Cüzdan bağla</button>
+  <p id="wallet" class="status">Cüzdan bağlı değil.</p>
+  <p id="network" class="muted">Ağ kontrol edilmedi.</p>
+
+  <section>
+    <h2>Etkinlik bilgisi</h2>
+    <p id="stats">Bilgiler yüklenmedi.</p>
+    <button id="refresh">Bilgileri yenile</button>
+  </section>
+
+  <section>
+    <h2>Katılımcı kaydı</h2>
+    <label for="nickname">Eğitim takma adı</label>
+    <input id="nickname" maxlength="40" placeholder="Örn. quantum-ogrenci">
+    <button id="register">Kayıt ol</button>
+    <p id="myStatus" class="status">Kayıt durumunuz burada görünecek.</p>
+  </section>
+
+  <section>
+    <h2>Görevli kontrolü</h2>
+    <label for="participant">Katılımcı adresi</label>
+    <input id="participant" placeholder="0x...">
+    <button id="checkin">Girişi onayla</button>
+    <p class="muted">Görevli yetkisi arayüzde değil, akıllı sözleşmede kontrol edilir.</p>
+  </section>
+  <p id="message" class="status">Başlamak için cüzdanınızı bağlayın.</p>
+  <p class="muted danger">Asla kurtarma kelimesi veya private key girmeyin. İşlem onayları cüzdanınızda yapılır.</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.5/dist/ethers.umd.min.js"></script>
+<script src="./config.js"></script>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let provider, signer, contract, account;
+  const cfg = window.QUANTUM_CONFIG;
+
+  function say(text){ $("message").textContent = text; }
+  function ready(){ return !!(contract && signer && account); }
+
+  async function connect(){
+    try {
+      if(!window.ethereum) throw new Error("MetaMask veya uyumlu bir cüzdan bulunamadı.");
+      if(!cfg || !cfg.CONTRACT_ADDRESS || !Array.isArray(cfg.ABI)) throw new Error("app/config.js yapılandırmasını tamamlayın.");
+      provider = new ethers.BrowserProvider(window.ethereum);
+      await provider.send("eth_requestAccounts", []);
+      signer = await provider.getSigner();
+      account = await signer.getAddress();
+      const net = await provider.getNetwork();
+      $("wallet").textContent = "Bağlı adres: " + account;
+      const expected = BigInt(cfg.CHAIN_ID_HEX);
+      $("network").textContent = net.chainId === expected ? "Ağ: Sepolia ✓" : "Yanlış ağ. Lütfen cüzdanınızdan Ethereum Sepolia ağına geçin.";
+      contract = new ethers.Contract(cfg.CONTRACT_ADDRESS, cfg.ABI, signer);
+      if(net.chainId !== expected) { say("İşlem göndermeyin: Sepolia ağı seçili değil."); return; }
+      await refresh();
+      say("Cüzdan bağlandı.");
+    } catch(e){ say("Bağlantı hatası: " + (e.shortMessage || e.message)); }
+  }
+
+  async function refresh(){
+    if(!contract) return;
+    try {
+      const [name, cap, total] = await Promise.all([
+        contract.eventName(), contract.capacity(), contract.totalRegistrations()
+      ]);
+      $("eventName").textContent = name;
+      $("stats").textContent = `Kapasite: ${cap} | Toplam kayıt: ${total}`;
+      if(account){
+        const p = await contract.getParticipant(account);
+        $("myStatus").textContent = p.registered
+          ? `Takma ad: ${p.nickname}\nKayıt: Var\nGiriş: ${p.checkedIn ? "Yapıldı" : "Henüz yapılmadı"}`
+          : "Henüz kayıt bulunmuyor.";
+      }
+    } catch(e){ say("Okuma hatası: " + (e.shortMessage || e.message)); }
+  }
+
+  async function sendAndConfirm(txPromise){
+    say("Cüzdan onayı bekleniyor...");
+    const tx = await txPromise;
+    say("İşlem gönderildi. Sonuç bekleniyor: " + tx.hash);
+    const receipt = await tx.wait();
+    if(receipt.status !== 1) throw new Error("İşlem zincirde başarısız oldu. Tx: " + tx.hash);
+    say("İşlem başarıyla doğrulandı. Tx: " + tx.hash);
+    await refresh();
+  }
+
+  $("connect").onclick = connect;
+  $("refresh").onclick = refresh;
+  $("register").onclick = async () => {
+    try {
+      if(!ready()) throw new Error("Önce cüzdanı bağlayın.");
+      const net = await provider.getNetwork();
+      if(net.chainId !== BigInt(cfg.CHAIN_ID_HEX)) throw new Error("Sepolia ağına geçin.");
+      const nickname = $("nickname").value.trim();
+      if(!nickname) throw new Error("Takma ad boş olamaz.");
+      await sendAndConfirm(contract.register(nickname));
+    } catch(e){ say("Kayıt sonucu: " + (e.shortMessage || e.message)); }
+  };
+  $("checkin").onclick = async () => {
+    try {
+      if(!ready()) throw new Error("Önce görevli cüzdanını bağlayın.");
+      const net = await provider.getNetwork();
+      if(net.chainId !== BigInt(cfg.CHAIN_ID_HEX)) throw new Error("Sepolia ağına geçin.");
+      const address = $("participant").value.trim();
+      if(!ethers.isAddress(address)) throw new Error("Geçerli bir Ethereum adresi girin.");
+      await sendAndConfirm(contract.checkIn(address));
+    } catch(e){ say("Giriş sonucu: " + (e.shortMessage || e.message)); }
+  };
+
+  if(window.ethereum){
+    window.ethereum.on("accountsChanged", () => { account = null; signer = null; contract = null; $("wallet").textContent = "Hesap değişti. Yeniden bağlanın."; say("Hesap değişti; bilgileri yeniden yükleyin."); });
+    window.ethereum.on("chainChanged", () => location.reload());
+  }
+})();
+</script>
+</body>
+</html>
